@@ -46,8 +46,13 @@ try {
                 redirect: 'error',
                 signal: AbortSignal.timeout(15_000),
             });
-            const result = await response.json();
-            if (!result.ok) throw new Error(`Telegram ${method} failed (HTTP ${response.status}).`);
+            const result = await response.json().catch(() => null);
+            if (!response.ok || !result?.ok) {
+                const reason = typeof result?.description === 'string'
+                    ? ` ${result.description.replaceAll(token, '[redacted]').replaceAll(secret, '[redacted]')}`
+                    : '';
+                throw new Error(`Telegram ${method} failed (HTTP ${response.status}).${reason}`);
+            }
             return result.result;
         }
 
