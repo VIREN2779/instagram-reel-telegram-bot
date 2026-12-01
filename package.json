@@ -8,6 +8,7 @@
     },
     "scripts": {
         "start": "node --env-file=.env src/bot.js",
+        "webhook": "node --env-file=.env tools/telegram-webhook.js",
         "test": "node --test"
     }
 }
