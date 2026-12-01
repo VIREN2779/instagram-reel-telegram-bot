@@ -1,9 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { downloadReel, reelUrl } from './instagram.js';
-import { downloadWithYtDlp } from './yt-dlp.js';
 
 const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
 const owner = process.env.TELEGRAM_OWNER_ID?.trim();
+const apifyToken = process.env.APIFY_API_TOKEN?.trim();
+
 if (!/^\d+:[\w-]+$/.test(token ?? '')) {
     throw new Error('Set TELEGRAM_BOT_TOKEN in .env using the token from @BotFather.');
 }
@@ -52,15 +53,7 @@ async function handleMessage(message) {
         } catch {
             throw new Error('Send a public Instagram link in the form https://www.instagram.com/reel/…/');
         }
-        try {
-            media = await downloadWithYtDlp(reel);
-        } catch (downloaderError) {
-            try {
-                media = await downloadReel(reel);
-            } catch {
-                throw downloaderError;
-            }
-        }
+        media = await downloadReel(reel, apifyToken);
     } catch (error) {
         const text = error instanceof TypeError || error?.name === 'TimeoutError'
             ? 'The Reel could not be fetched. Try again in a moment.'
@@ -82,6 +75,7 @@ async function handleMessage(message) {
 
 let offset = 0;
 console.log(owner ? 'Listening for Reel links.' : 'Setup mode. Send /start to your bot.');
+if (owner && !apifyToken) console.warn('Set APIFY_API_TOKEN in .env to enable downloads.');
 while (true) {
     try {
         const updates = await telegram('getUpdates', { offset, timeout: 30, allowed_updates: ['message'] });
