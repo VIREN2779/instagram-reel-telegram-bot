@@ -1,10 +1,17 @@
 import { downloadReel, reelUrl } from './instagram.js';
 
+export function isTelegramOwnerList(value) {
+    return /^\d+(?:\s*,\s*\d+)*$/.test(value?.trim() ?? '');
+}
+
 export function canHandleMessage(message, owner) {
-    return message?.chat?.type === 'private' &&
-        Number.isSafeInteger(message.chat.id) && Number.isSafeInteger(message.from?.id) &&
-        typeof message.text === 'string' && message.text.length > 0 &&
-        (owner ? String(message.from.id) === owner : message.text.trim() === '/start');
+    if (message?.chat?.type !== 'private' || !Number.isSafeInteger(message.chat.id) ||
+        !Number.isSafeInteger(message.from?.id) || !message.text || typeof message.text !== 'string') {
+        return false;
+    }
+
+    const owners = owner?.trim() ?? '';
+    return owners.split(/\s*,\s*/).includes(String(message.from.id));
 }
 
 export function createTelegramBot({ token, owner, apifyToken }, fetcher = fetch) {
@@ -27,13 +34,10 @@ export function createTelegramBot({ token, owner, apifyToken }, fetcher = fetch)
 
     async function handleMessage(message) {
         if (!canHandleMessage(message, owner)) return;
-        const userId = String(message.from.id);
         const chatId = message.chat.id;
 
         if (message.text.trim() === '/start') {
-            await reply(chatId, owner
-                ? 'Send me a public Instagram Reel link.'
-                : `Your Telegram user ID is ${userId}. Set TELEGRAM_OWNER_ID in the bot configuration.`);
+            await reply(chatId, 'Send me a public Instagram Reel link.');
             return;
         }
 

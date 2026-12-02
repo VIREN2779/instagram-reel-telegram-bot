@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { createTelegramBot } from './telegram.js';
+import { createTelegramBot, isTelegramOwnerList } from './telegram.js';
 
 const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
 const owner = process.env.TELEGRAM_OWNER_ID?.trim();
@@ -7,15 +7,15 @@ const apifyToken = process.env.APIFY_API_TOKEN?.trim();
 if (!/^\d+:[\w-]+$/.test(token ?? '')) {
     throw new Error('Set TELEGRAM_BOT_TOKEN in .env using the token from @BotFather.');
 }
-if (owner && !/^\d+$/.test(owner)) {
-    throw new Error('TELEGRAM_OWNER_ID must be the numeric ID shown by /start.');
+if (!isTelegramOwnerList(owner)) {
+    throw new Error('TELEGRAM_OWNER_ID must contain numeric IDs separated by commas.');
 }
 
 const { telegram, handleMessage } = createTelegramBot({ token, owner, apifyToken });
 
 let offset = 0;
-console.log(owner ? 'Listening for Reel links.' : 'Setup mode. Send /start to your bot.');
-if (owner && !apifyToken) console.warn('Set APIFY_API_TOKEN in .env to enable downloads.');
+console.log('Listening for Reel links.');
+if (!apifyToken) console.warn('Set APIFY_API_TOKEN in .env to enable downloads.');
 while (true) {
     try {
         const updates = await telegram('getUpdates', { offset, timeout: 30, allowed_updates: ['message'] });
