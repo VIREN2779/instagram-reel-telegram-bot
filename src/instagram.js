@@ -24,7 +24,7 @@ export async function downloadReel(reel, token, fetcher = fetch) {
         method: 'POST',
         headers: { Authorization: authorization, 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: [reel.href], includeDownloadedVideo: true }),
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(135_000),
     });
     if (!run.ok) {
@@ -48,7 +48,7 @@ export async function downloadReel(reel, token, fetcher = fetch) {
 
     const response = await fetcher(url, {
         headers: { Authorization: authorization },
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(45_000),
     });
     if (!response.ok || !response.body ||
